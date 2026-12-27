@@ -221,44 +221,44 @@ onMounted(load);
   <section class="panel">
     <h2>备份</h2>
     <el-table v-loading="loading" :data="backups" empty-text="暂无备份">
-      <el-table-column label="编号" width="100">
+      <el-table-column label="编号" width="88">
         <template #default="{ row }">
           <span class="num">#{{ row.backup_id }}</span>
           <span class="cell-sub">{{ BACKUP_TYPES[row.backup_type] || row.backup_type }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="完成时间" width="180">
+      <el-table-column label="完成时间" width="166">
         <template #default="{ row }">
           <span class="num">{{ formatTime(row.finished_at || row.started_at) }}</span>
           <span class="cell-sub">{{ row.actor }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="record_count" label="记录" width="80" align="right" />
-      <el-table-column prop="version_count" label="版本" width="80" align="right" />
-      <el-table-column prop="media_count" label="媒体" width="80" align="right" />
-      <el-table-column label="大小" width="110" align="right">
+      <el-table-column prop="record_count" label="记录" width="64" align="right" />
+      <el-table-column prop="version_count" label="版本" width="64" align="right" />
+      <el-table-column prop="media_count" label="媒体" width="64" align="right" />
+      <el-table-column label="大小" width="90" align="right">
         <template #default="{ row }"><span class="num">{{ formatBytes(row.size_bytes) }}</span></template>
       </el-table-column>
-      <el-table-column label="备注" min-width="160" show-overflow-tooltip>
+      <el-table-column label="备注" min-width="140" show-overflow-tooltip>
         <template #default="{ row }">
           <span>{{ row.note || "—" }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="SHA-256" min-width="180">
+      <el-table-column label="SHA-256" width="156">
         <template #default="{ row }">
           <el-tooltip v-if="row.checksum" :content="row.checksum" placement="top">
-            <code>{{ row.checksum.slice(0, 16) }}…</code>
+            <code>{{ row.checksum.slice(0, 14) }}…</code>
           </el-tooltip>
           <span v-else>—</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" min-width="140">
+      <el-table-column label="状态" width="104">
         <template #default="{ row }">
           <StatusTag :status="row.status" />
           <span v-if="row.error_msg" class="cell-sub">{{ row.error_msg }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="140" fixed="right">
+      <el-table-column label="操作" width="112" align="right">
         <template #default="{ row }">
           <el-button
             link
