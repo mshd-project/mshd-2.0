@@ -180,31 +180,29 @@ class BackupService {
     }
 
     Map<String, Object> listBackups() {
+        return listBackups("");
+    }
+
+    Map<String, Object> listBackups(String backupType) {
+        String typeFilter = backupType == null ? "" : backupType.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!typeFilter.isEmpty() && !"MANUAL".equals(typeFilter) && !"SCHEDULED".equals(typeFilter)) {
+            throw ApiProblem.invalid("backup_type 仅支持 MANUAL 或 SCHEDULED");
+        }
+        String where = typeFilter.isEmpty() ? "" : " WHERE backup_type = ?";
+        Object[] filterArgs = typeFilter.isEmpty() ? new Object[0] : new Object[]{typeFilter};
+
+        Long totalCount = db.queryForObject("SELECT COUNT(*) FROM backup_job" + where, Long.class, filterArgs);
         var jobs = db.query("""
                 SELECT backup_id, backup_type, actor, started_at, finished_at, location, checksum,
-                       record_count, version_count, media_count, size_bytes, status, error_msg
-                FROM backup_job ORDER BY backup_id DESC LIMIT 50
-                """, (r, n) -> {
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("backup_id", r.getLong(1));
-            row.put("backup_type", r.getString(2));
-            row.put("actor", r.getString(3));
-            row.put("started_at", formatOffset(r.getObject(4, OffsetDateTime.class)));
-            row.put("finished_at", formatOffset(r.getObject(5, OffsetDateTime.class)));
-            row.put("location", r.getString(6));
-            row.put("checksum", r.getString(7));
-            row.put("record_count", r.getInt(8));
-            row.put("version_count", r.getInt(9));
-            row.put("media_count", r.getInt(10));
-            row.put("size_bytes", r.getLong(11));
-            row.put("status", r.getString(12));
-            row.put("error_msg", r.getString(13));
-            return row;
-        });
+                       record_count, version_count, media_count, size_bytes, status, error_msg, manifest
+                FROM backup_job""" + where + " ORDER BY backup_id DESC LIMIT 50", (r, n) -> mapBackupSummary(r), filterArgs);
 
-        Map<String, Object> lastSuccess = jobs.stream()
-                .filter(j -> "SUCCESS".equals(j.get("status")))
-                .findFirst().orElse(null);
+        var latestList = db.query("""
+                SELECT backup_id, backup_type, actor, started_at, finished_at, location, checksum,
+                       record_count, version_count, media_count, size_bytes, status, error_msg, manifest
+                FROM backup_job WHERE status = 'SUCCESS' ORDER BY backup_id DESC LIMIT 1
+                """, (r, n) -> mapBackupSummary(r));
+        Map<String, Object> lastSuccess = latestList.isEmpty() ? null : latestList.get(0);
         Long latestRpoSeconds = null;
         if (lastSuccess != null && lastSuccess.get("finished_at") != null) {
             OffsetDateTime finished = OffsetDateTime.parse((String) lastSuccess.get("finished_at"));
@@ -217,8 +215,39 @@ class BackupService {
         out.put("rto_target_seconds", 7200);
         out.put("latest_rpo_seconds", latestRpoSeconds);
         out.put("last_successful_backup", lastSuccess);
+        out.put("total_count", totalCount == null ? 0L : totalCount);
         out.put("backups", jobs);
         return out;
+    }
+
+    private Map<String, Object> mapBackupSummary(java.sql.ResultSet r) throws java.sql.SQLException {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("backup_id", r.getLong(1));
+        row.put("backup_type", r.getString(2));
+        row.put("actor", r.getString(3));
+        row.put("started_at", formatOffset(r.getObject(4, OffsetDateTime.class)));
+        row.put("finished_at", formatOffset(r.getObject(5, OffsetDateTime.class)));
+        row.put("location", r.getString(6));
+        row.put("checksum", r.getString(7));
+        row.put("record_count", r.getInt(8));
+        row.put("version_count", r.getInt(9));
+        row.put("media_count", r.getInt(10));
+        row.put("size_bytes", r.getLong(11));
+        row.put("status", r.getString(12));
+        row.put("error_msg", r.getString(13));
+        row.put("note", extractNote(r.getString(14)));
+        return row;
+    }
+
+    private String extractNote(String manifestJson) {
+        if (manifestJson == null || manifestJson.isBlank()) {
+            return "";
+        }
+        try {
+            return json.readTree(manifestJson).path("note").asText("");
+        } catch (IOException e) {
+            return "";
+        }
     }
 
     List<Map<String, Object>> listRestores() {

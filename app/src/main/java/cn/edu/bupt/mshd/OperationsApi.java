@@ -94,9 +94,10 @@ class OperationsApi {
     @GetMapping("/regions/search")
     ResponseEntity<ApiEnvelope> regionSearch(@RequestHeader(HttpHeaders.AUTHORIZATION) String bearer,
                                              @RequestParam(name = "q", defaultValue = "") String query,
-                                             @RequestParam(name = "limit", defaultValue = "30") int limit) {
+                                             @RequestParam(name = "limit", defaultValue = "30") int limit,
+                                             @RequestParam(name = "level", defaultValue = "") String level) {
         auth.require(bearer, "ADMIN", "MANAGER", "ANALYST", "REQUESTER");
-        return ApiEnvelope.ok("行政区检索完成", regions.search(query, limit));
+        return ApiEnvelope.ok("行政区检索完成", regions.search(query, limit, level));
     }
 
     @GetMapping("/dictionaries/current")
@@ -192,9 +193,10 @@ class OperationsApi {
     }
 
     @GetMapping("/backups")
-    ResponseEntity<ApiEnvelope> listBackups(@RequestHeader(HttpHeaders.AUTHORIZATION) String bearer) {
+    ResponseEntity<ApiEnvelope> listBackups(@RequestHeader(HttpHeaders.AUTHORIZATION) String bearer,
+                                            @RequestParam(name = "backup_type", defaultValue = "") String backupType) {
         auth.requireAdmin(bearer);
-        return ApiEnvelope.ok("备份清单查询完成", backups.listBackups());
+        return ApiEnvelope.ok("备份清单查询完成", backups.listBackups(backupType));
     }
 
     @PostMapping("/backups")

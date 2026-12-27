@@ -117,10 +117,20 @@ class AuditService {
             where.append(" AND actor = ?");
             args.add(actor);
         }
+        String excludeActor = text(params, "exclude_actor");
+        if (excludeActor != null) {
+            where.append(" AND actor <> ?");
+            args.add(excludeActor);
+        }
         String action = text(params, "action");
         if (action != null) {
             where.append(" AND action = ?");
             args.add(action);
+        }
+        String excludeAction = text(params, "exclude_action");
+        if (excludeAction != null) {
+            where.append(" AND action <> ?");
+            args.add(excludeAction);
         }
         String requestNo = text(params, "request_no");
         if (requestNo != null) {

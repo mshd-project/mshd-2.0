@@ -187,12 +187,15 @@ class IterationThreeWorkflowTest {
         assertThat(Files.isRegularFile(Path.of(location).resolve("manifest.json"))).isTrue();
         assertThat(Files.isRegularFile(Path.of(location).resolve("snapshot.json"))).isTrue();
 
-        // 1b. List backups endpoint must succeed with latest_rpo_seconds & last_successful_backup
-        mvc.perform(get("/api/v1/backups").header("Authorization", "Bearer " + adminToken))
+        // 1b. List backups endpoint must succeed with latest_rpo_seconds, last_successful_backup & note
+        mvc.perform(get("/api/v1/backups").param("backup_type", "MANUAL")
+                        .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.last_successful_backup.backup_id").value(backupId))
                 .andExpect(jsonPath("$.data.latest_rpo_seconds").isNumber())
-                .andExpect(jsonPath("$.data.backups[0].backup_id").value(backupId));
+                .andExpect(jsonPath("$.data.total_count").value(1))
+                .andExpect(jsonPath("$.data.backups[0].backup_id").value(backupId))
+                .andExpect(jsonPath("$.data.backups[0].note").value("iter3-baseline"));
 
         // 2. Dry-run verify passes with 0 diffs
         mvc.perform(post("/api/v1/backups/" + backupId + "/verify")
@@ -437,6 +440,14 @@ class IterationThreeWorkflowTest {
         mvc.perform(get("/api/v1/regions/search").param("q", "果洛新村").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].code").value("632626200206"));
+        mvc.perform(get("/api/v1/regions/search").param("q", "青海").param("level", "village")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].level").value("village"));
+        mvc.perform(get("/api/v1/audit/events").param("exclude_actor", "scheduler")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items").isArray());
 
         // 5. Codec assemble & inspect (read-only)
         mvc.perform(post("/api/v1/codec/inspect")
