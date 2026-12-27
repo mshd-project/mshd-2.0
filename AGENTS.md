@@ -17,11 +17,10 @@
 
 ## 2. 支持平台与前置约束
 
-- **一等支持平台**：Windows 11（PowerShell 5.1+），JDK 17+，Python 3.10+。
-- **禁止隐式引入的依赖**：
-  - 不得要求启动 Docker、独立 MySQL/MongoDB 实例或 WSLg 图形界面作为默认开发/单元测试前置条件；
+- **支持平台**：Windows 11（PowerShell 5.1+）、Linux（Bash / Docker Compose），JDK 17+，Node 22+（前端构建），Python 3.10+。
+- **测试与运行隔离约束**：
   - 单元测试不得依赖仓外 110 MB `region_code(1).xls` 大文件（必须使用轻量夹具或内存字典）；
-  - 端到端集成验收在临时目录运行隔离 H2 库，不得读写用户正式数据库或污染工作区。
+  - 集成测试与端到端验收必须连接独立测试库（库名包含 `test`，如 `mshd_test`）及临时备份目录，严禁读写用户正式数据库或污染工作区；本地开发可通过 `docker compose -f compose.yaml -f deploy/compose.dev-mysql.yaml up -d mysql` 快速拉起隔离 MySQL 8 测试底座。
 
 ---
 
