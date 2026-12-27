@@ -39,7 +39,7 @@ const DEFAULT_TIME = [new Date(2000, 0, 1, 0, 0, 0), new Date(2000, 0, 1, 23, 59
 
 const actionLabel = code => ACTIONS[code] || code;
 
-const EMPTY = { actor: "", action: "", result: "", request_no: "", subject: "", range: null };
+const EMPTY = { actor: "", action: "", result: "", request_no: "", subject: "", range: null, hideScheduled: true };
 const filters = reactive({ ...EMPTY });
 const applied = ref({ ...EMPTY });
 
@@ -55,6 +55,7 @@ function params(source) {
   const [from, to] = source.range || [];
   return {
     actor: source.actor,
+    exclude_actor: source.hideScheduled && !source.actor ? "scheduler" : "",
     action: source.action,
     result: source.result,
     request_no: source.request_no,
@@ -121,6 +122,7 @@ onMounted(() => load(1));
 
 <template>
   <PageHeader>
+    <el-checkbox v-model="filters.hideScheduled" @change="search">隐藏定时备份</el-checkbox>
     <el-button :loading="exporting" @click="exportCsv">导出 CSV</el-button>
     <el-button @click="load()">刷新</el-button>
   </PageHeader>

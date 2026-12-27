@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import PageHeader from "@/components/PageHeader.vue";
 import StatusTag from "@/components/StatusTag.vue";
-import { api, apiJson, formatBytes, formatTime, loadCatalog } from "@/api";
+import { api, apiJson, formatBytes, formatTime, loadCatalog, query } from "@/api";
 import { notifyDataChanged } from "@/ui";
 
 const catalog = ref(null);
@@ -19,6 +19,12 @@ const rpoSeconds = computed(() => catalog.value?.latest_rpo_seconds ?? null);
 const rpoLate = computed(() => rpoSeconds.value != null && rpoSeconds.value > (catalog.value?.rpo_target_seconds ?? 900));
 
 const BACKUP_TYPES = { MANUAL: "手动", SCHEDULED: "定时" };
+const TYPE_OPTIONS = [
+  { label: "全部", value: "" },
+  { label: "手动", value: "MANUAL" },
+  { label: "定时", value: "SCHEDULED" },
+];
+const backupType = ref("");
 
 function duration(seconds) {
   if (seconds == null) return "—";
@@ -30,7 +36,10 @@ function duration(seconds) {
 async function load() {
   loading.value = true;
   try {
-    const [cat, list] = await Promise.all([api("/backups"), api("/restores")]);
+    const [cat, list] = await Promise.all([
+      api("/backups" + query({ backup_type: backupType.value })),
+      api("/restores"),
+    ]);
     catalog.value = cat;
     restores.value = list || [];
   } catch (err) {
@@ -155,6 +164,7 @@ onMounted(load);
 
 <template>
   <PageHeader>
+    <el-segmented v-model="backupType" :options="TYPE_OPTIONS" @change="load" />
     <el-button @click="load">刷新</el-button>
     <el-button type="primary" :loading="creating" @click="createBackup">创建备份</el-button>
   </PageHeader>
@@ -169,7 +179,7 @@ onMounted(load);
       <span>当前 RPO</span>
     </div>
     <div class="metric">
-      <strong>{{ backups.length }}</strong>
+      <strong>{{ catalog?.total_count ?? backups.length }}</strong>
       <span>备份任务</span>
     </div>
     <div class="metric compact">
@@ -228,6 +238,11 @@ onMounted(load);
       <el-table-column prop="media_count" label="媒体" width="80" align="right" />
       <el-table-column label="大小" width="110" align="right">
         <template #default="{ row }"><span class="num">{{ formatBytes(row.size_bytes) }}</span></template>
+      </el-table-column>
+      <el-table-column label="备注" min-width="160" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span>{{ row.note || "—" }}</span>
+        </template>
       </el-table-column>
       <el-table-column label="SHA-256" min-width="180">
         <template #default="{ row }">

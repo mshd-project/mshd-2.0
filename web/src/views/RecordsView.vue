@@ -101,6 +101,19 @@ function reset() {
   pushQuery(1);
 }
 
+function onMajorChange() {
+  if (major.value && form.disaster_type_code && !form.disaster_type_code.startsWith(major.value)) {
+    form.disaster_type_code = "";
+  }
+  if (major.value && form.indicator_code) {
+    const allowed = (catalog.indicators[major.value] || []).map(i => i.code);
+    if (allowed.length && !allowed.includes(form.indicator_code)) {
+      form.indicator_code = "";
+    }
+  }
+  pushQuery(1);
+}
+
 async function exportAs(format) {
   try {
     await downloadFile("/records/export" + query({ ...filterParams(), format }), `MSHD2.0-灾情解码表.${format}`);
@@ -121,7 +134,7 @@ watch(() => ui.dataVersion, load);
 
   <section class="panel">
     <div class="toolbar">
-      <el-segmented v-model="major" :options="majorOptions" @change="pushQuery(1)" />
+      <el-segmented v-model="major" :options="majorOptions" @change="onMajorChange" />
       <el-segmented v-model="time" :options="TIME_OPTIONS" class="push-right" @change="pushQuery(1)" />
     </div>
 
