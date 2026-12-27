@@ -55,12 +55,29 @@ const builtParts = computed(() => [
 const builtCode = computed(() => builtParts.value.map(p => p.digits).join(""));
 
 async function copyBuilt() {
+  const text = builtCode.value;
   try {
-    await navigator.clipboard.writeText(builtCode.value);
-    ElMessage.success("已复制");
-  } catch {
-    ElMessage.info(builtCode.value);
-  }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      ElMessage.success("已复制");
+      return;
+    }
+  } catch { /* 非 HTTPS 环境下退回隐藏文本域复制 */ }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    if (ok) {
+      ElMessage.success("已复制");
+      return;
+    }
+  } catch { /* 浏览器禁止剪贴板写入 */ }
+  ElMessage.info(text);
 }
 
 function validateBuilt() {

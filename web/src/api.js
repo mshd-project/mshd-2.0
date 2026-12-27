@@ -111,7 +111,17 @@ export function toCsv(rows) {
 }
 
 export function newBatchId(prefix = "WEB") {
-  return prefix + "-" + crypto.randomUUID().slice(0, 18).toUpperCase();
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return prefix + "-" + crypto.randomUUID().slice(0, 18).toUpperCase();
+  }
+  const bytes = new Uint8Array(9);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `${prefix}-${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}`;
 }
 
 export function formatTime(iso) {
