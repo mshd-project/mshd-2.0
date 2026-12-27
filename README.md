@@ -6,9 +6,9 @@ MSHD 2.0 是国家震情应急管理系统的子系统，核心目标是：**面
 
 ---
 
-## 界面概览（v3.0.0）
+## 界面概览（v4.0）
 
-前端采用零外链、离线可用的同源 ES 模块与 SVG 可视化组件构建，围绕 11 个角色门控视图组织：态势总览（服务端全量聚合）、灾情列表（五大灾情分类快捷切换、5 级行政区级联选择、36 位编码五段解剖与历史版本切换抽屉、解码 CSV/Excel 导出）、接入与异常校核（表格/多媒体批量上传/开放 JSON 接口演示/数据库游标）、一体化编码助手、统计分析（显式区分 `SUM`、`MAX_AVG` 与受灾程度 `DISTRIBUTION` 口径并支持下钻溯源）、34 省区离线矢量态势地图、外部数据输出状态机（含授权载体引用预览）、账户与角色管理、字典发布回退与时效策略、M11 独立审计检索、M12 备份与恢复一致性核验。
+前端位于独立工程 [`web/`](web/)，基于 **Vue 3 + Element Plus + ECharts 6** 构建零外链离线单页应用（构建产物随静态资源同源分发），围绕 11 个角色门控视图组织：态势总览（服务端全量聚合与嵌入指标卡图表）、灾情列表（五大灾情分类快捷切换、行政区检索、36 位编码五段解剖与历史版本切换抽屉、解码 CSV/Excel 导出）、接入与校核（表格导入/免密钥文本录入/多媒体批量上传/开放 JSON 接口/数据库游标与异常队列补正）、一体化编码助手、统计分析（显式区分 `SUM`、`MAX_AVG` 与受灾程度 `DISTRIBUTION` 口径并支持下钻溯源）、34 省区离线矢量态势地图、外部数据输出状态机（含授权载体引用预览）、账户与角色管理、字典发布回退与时效策略、M11 独立审计检索（支持隐藏定时备份噪声）、M12 备份与恢复一致性核验（支持按手动/定时筛选与备注展示）。
 
 | 灾情态势总览 | 34 省区离线矢量态势地图 |
 |---|---|
@@ -26,23 +26,23 @@ MSHD 2.0 是国家震情应急管理系统的子系统，核心目标是：**面
 
 ## 当前能力与边界
 
-本项目采用增量迭代开发，当前仓库处于 **第 3 迭代闭环完成 + 全需求对账增强（`v3.0.0`）** 状态，全面覆盖《MSHD 2.0 需求规格说明书（V1.1）》全部 20 项功能需求（`FR-01`–`FR-20` / `M01`–`M12`）：
+本项目采用增量迭代开发，当前仓库处于 **v4.0 三层容器化与全栈升级状态**，全面覆盖《MSHD 2.0 需求规格说明书（V1.1）》全部 20 项功能需求（`FR-01`–`FR-20` / `M01`–`M12`）：
 
 | 迭代 / 阶段 | 核心能力 | 当前状态 |
 |---|---|---|
 | **第 1 迭代** | API / Excel / CSV 文字灾情接入、36 位一体化编码校验与解码、批次结果与请求幂等、实时时间窗口查询、管理员登录 | 已实现并通过自动化验收 |
 | **第 2 迭代** | 只读数据库游标导入、图片/音视频/文本媒体上传与受控查看、异常队列补正与乐观锁版本纠错、定时/手动归档与恢复、经纬网坐标地图、分来源分类统计、外部输出快照与失败重试、角色与地区/事件范围权限、字典版本发布与时效窗口配置 | 已实现并通过自动化验收 |
-| **质量审评与前端升级（v2.1.1）** | 统一 API 响应信封与全局异常处理、非可加指标（震级/烈度/震源深度）`MAX_AVG` 口径修正、实时/归档互斥、批次并发锁、JUnit 5 单元/契约测试、多视图应急态势界面与离线 SVG 图表/地图 | 已闭环并完成浏览器实测 |
-| **第 3 迭代与全需求闭环（v3.0.0）** | **M11 独立审计模块**（接入/媒体/401/403 越权自动留痕、多条件分页检索与脱敏 CSV 导出）、**M12 备份恢复模块**（计划/手动分离目录备份、SHA-256 清单、干跑核验、受控恢复与损坏中止差异报告及 RPO/RTO 核算）、`REQUESTER` 授权 `media_ref` 与 HTTP Range 206 分段流、服务端总览/地图全量聚合、受灾程度 `DISTRIBUTION` 统计与溯源下钻、58.9 万条行政区 5 级级联搜索、动态字典下发与版本回退、一体化 36 位编码助手、多媒体批量上传、开放 JSON 接口演示与解码 CSV/XLSX 导出 | 已实现并通过 21 项 JUnit、全量端到端（A01–A08）与无头浏览器实测 |
-| **生产环境扩容项（非单机课程边界）** | 独立 MySQL 8.0 服务器部署与 50 并发 / 10 万条持续 30 分钟生产级压测（`NFR-01` / `NFR-03`） | 保留标准 ANSI SQL 与 `mysql-connector-j` 迁移路径，单机 H2 不做生产级容量承诺 |
+| **质量审评与第 3 迭代（v3.0.0）** | **M11 独立审计模块**（接入/媒体/401/403 越权自动留痕、多条件分页检索与脱敏 CSV 导出）、**M12 备份恢复模块**（计划/手动分离目录备份、SHA-256 清单、干跑核验、受控恢复与损坏中止差异报告及 RPO/RTO 核算）、`REQUESTER` 授权 `media_ref` 与 HTTP Range 206 分段流、服务端总览/地图全量聚合、受灾程度 `DISTRIBUTION` 统计与溯源下钻、58.9 万条行政区 5 级级联/分级检索、动态字典下发与版本回退、一体化 36 位编码助手、解码 CSV/XLSX 导出 | 已闭环并合并 |
+| **v4.0 架构与部署升级** | **MySQL 8.0 + Flyway (`V1__init.sql`) + Actuator 健康探针**（PR `#8`）、**Vue 3 + Element Plus + ECharts 6 独立前端工程 `web/`**（PR `#9`）、**Nginx 网关 → Spring Boot API → MySQL 8 三层 Docker Compose 编排 + GitHub Actions CI 3/3 门禁 + 校内 Linux 实机部署**（PR `#7`） | 已合并并实机上线验证（23 项 JUnit + A01–A08 + CI 3/3 全绿） |
+| **后续可演进项（非课程展示阻塞）** | 后端按领域分包重构与媒体落文件系统（Issue `#5` V3）、50 并发 / 10 万条持续 30 分钟生产级压测（`NFR-01` / `NFR-03`） | 保留标准架构演进路径，当前单机实测边界明确记录于测试报告 |
 
-> **与实践平台 4.1 登记技术栈的差异说明**：课程实践平台 4.1 登记的目标选型为 `Spring Boot 3.2 + MyBatis-Plus + MySQL 8 + Vue 3`，本仓库实际运行形态为 `Spring Boot 3.2 + Spring JDBC + 嵌入式 H2 + 同源原生 ES 模块 Web 前端`。演进背景与工程取舍详见 [ADR-001](docs/adr/ADR-001-monolith-h2-and-native-web.md)。
+> **技术栈演进说明**：早期迭代（v1–v3）采用嵌入式 H2 + 同源原生 JS 以快速验证全需求（见 [ADR-001](docs/adr/ADR-001-monolith-h2-and-native-web.md)）；v4.0 已演进为 **Spring Boot 3.2 + Spring JDBC + Flyway + MySQL 8.0 + Vue 3 / Element Plus / ECharts 6 + Docker Compose 三层容器编排**（见 [ADR-003](docs/adr/ADR-003-containerized-three-tier-deployment-and-ci-gates.md)）。
 
 ---
 
 ## 环境要求与支持平台
 
-- **已验证平台**：Windows 11（PowerShell 5.1 / 7）
+- **已验证平台**：Windows 11（PowerShell 5.1 / 7）、Linux（Bash / Docker Compose；GitHub Actions `ubuntu-latest` CI 自动校验）
 - **Java**：JDK 17 及以上（Maven Wrapper 随仓附带，无需预装 Maven）
 - **Python**：3.10 及以上（用于执行聚合端到端验收与并发性能基线脚本）
 - **地区字典**：
@@ -79,11 +79,36 @@ $env:MSHD_JWT_SECRET     = Read-Host '设置稳定会话签名密钥（建议至
 2. 浏览器访问 `http://127.0.0.1:8080/`，首次使用 `course-admin` 与刚才设置的密码登录。首次启动后账户写入 H2 数据库，后续重启沿用同一账户。设置 `MSHD_JWT_SECRET` 后，重启也不会使已有 JWT 因签名密钥变化而失效。
 3. 进入左侧导航 **「接入与异常校核」**，点击 **下载样例 CSV** 并上传，随后可在 **「态势总览」**、**「灾情列表」**（点击单条记录展开 36 位编码五段解剖抽屉）与 **「统计分析」** 中查看解码与聚合结果。
 
+### 4. Docker Compose 三层容器一键启动（推荐）
+
+以“Nginx 网关 → Spring Boot API（含 Vue 3 静态产物）→ MySQL 8 底座（Flyway 自动迁移）”三层拓扑运行（详见 [ADR-003](docs/adr/ADR-003-containerized-three-tier-deployment-and-ci-gates.md)）：
+
+```bash
+cp .env.example .env
+# 正式/服务器部署前请将 .env 中所有占位密码替换为随机强凭据
+docker compose up -d --build --wait
+# 默认入口：http://127.0.0.1:18080/（挂载 ../region_code(1).xls 请确保文件可读并叠加 -f deploy/compose.full-regions.yaml）
+```
+
+Linux/macOS 裸机运行需先注入凭据环境变量再启动（与 Windows 版 `scripts/run-local.ps1` 对等）：
+
+```bash
+export MSHD_ADMIN_PASSWORD='<至少 12 位管理员密码>'
+export MSHD_PROVIDER_KEY='<至少 16 位接入密钥>'
+./scripts/run-local.sh --port 8080 --build
+```
+
+部署完成后运行只读冒烟校验（纯文本解析 `.env`，不经过 shell `source` 且不污染正式库；一次性测试库或 CI 可追加 `--smoke-ingest` 验证写入闭环）：
+
+```bash
+python3 scripts/check_deployment.py --base-url http://127.0.0.1:18080 --env-file .env
+```
+
 ---
 
 ## 聚合验证与性能基线
 
-仓库提供统一的自动化验证入口，依次执行 **JUnit 5 单元/契约测试（21 项） → Maven 打包 → 第 1/2/3 迭代全量端到端验收（A01–A08）**（均在临时隔离 H2 与独立备份目录运行，不污染工作区）：
+仓库提供统一的自动化验证入口，依次执行 **JUnit 5 单元/契约测试（23 项，连接独立 MySQL 测试库 `mshd_test`） → Maven 打包 → 第 1/2/3 迭代全量端到端验收（A01–A08）**（不污染正式业务库）：
 
 ```powershell
 python scripts/verify.py
@@ -114,9 +139,13 @@ mshd-2.0/
 ├── README.md                 # 项目总览、界面展示、快速启动与文档导航
 ├── AGENTS.md                 # 人与 Agent 共用的仓库治理宪法与业务不变量
 ├── .env.example              # 环境变量键名与安全占位示例
-├── app/                      # Spring Boot 3.2 后端与离线原生 Web 前端（v2.1.1）
+├── compose.yaml              # v4.0 三层容器编排（gateway / api / mysql，项目名 mshd）
+├── .github/workflows/ci.yml  # GitHub Actions 自动化验证、构建与容器冒烟流水线
+├── deploy/                   # 多阶段 Dockerfile、Nginx 网关配置与 Compose 叠加层
+├── web/                      # Vue 3 + Element Plus + ECharts 6 离线前端源码工程
+├── app/                      # Spring Boot 3.2 后端（MySQL 8 + Flyway + Actuator）与打包静态产物
 │   └── README.md             # 应用子系统契约：模块映射、API、配置与失败语义
-├── scripts/                  # 聚合验证、本地启动与只读数据源样例建表脚本
+├── scripts/                  # 聚合验证、部署冒烟、跨平台启动与演示造数脚本
 └── docs/                     # 全生命周期过程文档（唯一权威索引见 docs/README.md）
     ├── README.md             # 文档地图与单一事实来源矩阵
     ├── 00-project-brief/     # 课程原始实验项目需求书与 36 位编码表
@@ -138,6 +167,6 @@ mshd-2.0/
 | 查看应用模块边界、API 契约与配置优先级 | [app/README.md](app/README.md) |
 | 查阅软件测试计划、验收与性能实测报告 | [docs/04-testing/MSHD2.0软件测试报告.md](docs/04-testing/MSHD2.0软件测试报告.md) |
 | 查阅全链路质量审评与缺陷修复账本 | [docs/review/全链路质量审评与迭代报告.md](docs/review/全链路质量审评与迭代报告.md) |
-| 查阅架构决策记录（ADR） | [ADR-001](docs/adr/ADR-001-monolith-h2-and-native-web.md) · [ADR-002](docs/adr/ADR-002-coding-validation-and-statistics-invariants.md) |
+| 查阅架构决策记录（ADR） | [ADR-001](docs/adr/ADR-001-monolith-h2-and-native-web.md) · [ADR-002](docs/adr/ADR-002-coding-validation-and-statistics-invariants.md) · [ADR-003](docs/adr/ADR-003-containerized-three-tier-deployment-and-ci-gates.md) |
 | 部署、试运行与回退操作 | [docs/05-delivery/交付与试运行手册.md](docs/05-delivery/交付与试运行手册.md) |
 | 遵守开发、评审、测试与 Git 规范 | [AGENTS.md](AGENTS.md) |

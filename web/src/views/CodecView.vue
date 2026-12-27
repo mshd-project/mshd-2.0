@@ -70,9 +70,16 @@ function validateBuilt() {
 }
 
 function sendToIngest() {
+  if (form.carrier !== "0") {
+    router.push({
+      name: "ingest",
+      query: { tab: "media", code: builtCode.value },
+    });
+    return;
+  }
   router.push({
     name: "ingest",
-    query: { tab: "api", code: builtCode.value, desc: form.description.trim() || "500平方米" },
+    query: { tab: "text", code: builtCode.value, desc: form.description.trim() },
   });
 }
 
@@ -211,7 +218,7 @@ const SEGMENT_NAMES = {
       <div class="form-actions">
         <el-button @click="copyBuilt">复制</el-button>
         <el-button type="primary" @click="validateBuilt">校验</el-button>
-        <el-button v-if="canSend" :disabled="builtCode.length !== 36" @click="sendToIngest">发送到接口接入</el-button>
+        <el-button v-if="canSend" :disabled="builtCode.length !== 36" @click="sendToIngest">发送到录入</el-button>
       </div>
     </div>
   </section>

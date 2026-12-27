@@ -144,26 +144,47 @@ class RegionDictionary {
     }
 
     List<Map<String, String>> search(String query, int limit) {
+        return search(query, limit, "");
+    }
+
+    List<Map<String, String>> search(String query, int limit, String level) {
         String q = query == null ? "" : query.strip();
+        String lvl = level == null ? "" : level.strip().toLowerCase(Locale.ROOT);
+        if (!lvl.isEmpty() && !List.of("province", "city", "county", "town", "village").contains(lvl)) {
+            throw ApiProblem.invalid("level 仅支持 province、city、county、town、village");
+        }
         int cap = Math.max(1, Math.min(limit, 50));
         if (q.isEmpty()) {
-            return children("");
+            if (lvl.isEmpty() || "province".equals(lvl)) {
+                return children("");
+            }
+            return sampleByLevel(lvl, cap);
         }
         List<Map<String, String>> results = new ArrayList<>(cap);
         if (q.matches("[0-9]{1,12}")) {
-            if (q.length() <= 2) addMatchingPrefix(results, provinces, q, "province", cap);
-            if (q.length() <= 4 && results.size() < cap) addMatchingPrefix(results, cities, q, "city", cap);
-            if (q.length() <= 6 && results.size() < cap) addMatchingPrefix(results, counties, q, "county", cap);
-            if (q.length() <= 9 && results.size() < cap) addMatchingPrefix(results, towns, q, "town", cap);
-            if (results.size() < cap) addMatchingVillagePrefix(results, q, cap);
+            if ((lvl.isEmpty() || "province".equals(lvl)) && q.length() <= 2) {
+                addMatchingPrefix(results, provinces, q, "province", cap);
+            }
+            if ((lvl.isEmpty() || "city".equals(lvl)) && q.length() <= 4 && results.size() < cap) {
+                addMatchingPrefix(results, cities, q, "city", cap);
+            }
+            if ((lvl.isEmpty() || "county".equals(lvl)) && q.length() <= 6 && results.size() < cap) {
+                addMatchingPrefix(results, counties, q, "county", cap);
+            }
+            if ((lvl.isEmpty() || "town".equals(lvl)) && q.length() <= 9 && results.size() < cap) {
+                addMatchingPrefix(results, towns, q, "town", cap);
+            }
+            if ((lvl.isEmpty() || "village".equals(lvl)) && results.size() < cap) {
+                addMatchingVillagePrefix(results, q, cap);
+            }
             return results;
         }
         String lower = q.toLowerCase(Locale.ROOT);
-        addKeywordMatches(results, provinces, lower, "province", cap);
-        addKeywordMatches(results, cities, lower, "city", cap);
-        addKeywordMatches(results, counties, lower, "county", cap);
-        addKeywordMatches(results, towns, lower, "town", cap);
-        if (results.size() < cap) {
+        if (lvl.isEmpty() || "province".equals(lvl)) addKeywordMatches(results, provinces, lower, "province", cap);
+        if (lvl.isEmpty() || "city".equals(lvl)) addKeywordMatches(results, cities, lower, "city", cap);
+        if (lvl.isEmpty() || "county".equals(lvl)) addKeywordMatches(results, counties, lower, "county", cap);
+        if (lvl.isEmpty() || "town".equals(lvl)) addKeywordMatches(results, towns, lower, "town", cap);
+        if ((lvl.isEmpty() || "village".equals(lvl)) && results.size() < cap) {
             for (String code : sortedCodes) {
                 String full = names.get(code);
                 if (full != null && full.toLowerCase(Locale.ROOT).contains(lower)) {
@@ -173,6 +194,33 @@ class RegionDictionary {
             }
         }
         return results;
+    }
+
+    private List<Map<String, String>> sampleByLevel(String lvl, int cap) {
+        List<Map<String, String>> results = new ArrayList<>(cap);
+        switch (lvl) {
+            case "city" -> addFirstEntries(results, cities, "city", cap);
+            case "county" -> addFirstEntries(results, counties, "county", cap);
+            case "town" -> addFirstEntries(results, towns, "town", cap);
+            case "village" -> {
+                for (int i = 0; i < sortedCodes.length && results.size() < cap; i++) {
+                    String code = sortedCodes[i];
+                    String full = names.get(code);
+                    results.add(regionItem(code, extractLastToken(full), full, "village"));
+                }
+            }
+            default -> {
+                // province handled by children("")
+            }
+        }
+        return results;
+    }
+
+    private void addFirstEntries(List<Map<String, String>> out, TreeMap<String, String> map, String level, int cap) {
+        for (var entry : map.entrySet()) {
+            if (out.size() >= cap) break;
+            out.add(regionItem(entry.getKey(), entry.getValue(), fullPathForPrefix(entry.getKey()), level));
+        }
     }
 
     private List<Map<String, String>> mapSlice(TreeMap<String, String> map, String prefix, String level) {

@@ -13,9 +13,12 @@ import secrets
 import struct
 import time
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+from urllib.request import ProxyHandler, Request, build_opener
 import wave
 import zlib
+
+_OPENER = build_opener(ProxyHandler({}))
 
 
 def make_png(rgb=(13, 110, 97), accent=(230, 244, 241), width=320, height=180):
@@ -79,7 +82,7 @@ def api_call(base, path, method="GET", payload=None, headers=None):
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = Request(base.rstrip("/") + "/api/v1" + path, data=data, headers=h, method=method)
     try:
-        with urlopen(req, timeout=15) as resp:
+        with _OPENER.open(req, timeout=15) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except HTTPError as err:
         raw = err.read().decode("utf-8", errors="replace")
@@ -108,7 +111,7 @@ def upload_media(base, headers, code, ext, mime, content, lon=None, lat=None, co
         headers={**headers, "Content-Type": f"multipart/form-data; boundary={boundary}"}
     )
     try:
-        with urlopen(req, timeout=20) as resp:
+        with _OPENER.open(req, timeout=20) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except HTTPError as err:
         return err.code, json.loads(err.read().decode("utf-8", errors="replace"))
@@ -124,7 +127,8 @@ def wait_batch(base, req_no, headers):
 
 
 def pick_village(base, headers, prefix, fallback):
-    st, res = api_call(base, f"/regions/search?q={prefix}&limit=30", headers=headers)
+    qs = urlencode({"q": prefix, "level": "village", "limit": 10})
+    st, res = api_call(base, f"/regions/search?{qs}", headers=headers)
     if st == 200:
         for item in res.get("data") or []:
             if len(item.get("code", "")) == 12:
@@ -158,38 +162,81 @@ def main():
 
     sc_code = pick_village(args.base, admin, "513221", "513221100201")
     gs_code = pick_village(args.base, admin, "622927", "632626100201")
-    bj_code = pick_village(args.base, admin, "110101", "110101001001")
+    bj_code = pick_village(args.base, admin, "110108", "110101001001")
+    yn_code = pick_village(args.base, admin, "532924", "513221100201")
+    xj_code = pick_village(args.base, admin, "652926", "632626100201")
+    he_code = pick_village(args.base, admin, "130203", "110101001001")
+    sn_code = pick_village(args.base, admin, "610113", "632626200206")
+    xz_code = pick_village(args.base, admin, "540223", "632626100201")
 
     qh1 = "63262620020620210522020400"
     qh2 = "63262610020120210522020400"
-    sc1 = sc_code + "20210522020500"
+    sc1 = sc_code + "20220905125218"
     gs1 = gs_code + "20231218235930"
     bj1 = bj_code + "20240310083000"
+    yn1 = yn_code + "20210521214834"
+    xj1 = xj_code + "20240123020905"
+    he1 = he_code + "20200712063825"
+    sn1 = sn_code + "20250415142000"
+    xz1 = xz_code + "20250107090516"
 
     tz = timezone(timedelta(hours=8))
     now_dt = datetime.now(tz)
-    d3 = (now_dt - timedelta(days=3)).isoformat(timespec="seconds")
-    d2 = (now_dt - timedelta(days=2)).isoformat(timespec="seconds")
-    d1 = (now_dt - timedelta(days=1)).isoformat(timespec="seconds")
+    d6 = (now_dt - timedelta(days=6, hours=3)).isoformat(timespec="seconds")
+    d5 = (now_dt - timedelta(days=5, hours=2)).isoformat(timespec="seconds")
+    d4 = (now_dt - timedelta(days=4, hours=4)).isoformat(timespec="seconds")
+    d3 = (now_dt - timedelta(days=3, hours=1)).isoformat(timespec="seconds")
+    d2 = (now_dt - timedelta(days=2, hours=2)).isoformat(timespec="seconds")
+    d1 = (now_dt - timedelta(days=1, hours=3)).isoformat(timespec="seconds")
+    h6 = (now_dt - timedelta(hours=6)).isoformat(timespec="seconds")
+    h2 = (now_dt - timedelta(hours=2)).isoformat(timespec="seconds")
+    h1 = (now_dt - timedelta(hours=1)).isoformat(timespec="seconds")
     d45 = (now_dt - timedelta(days=45)).isoformat(timespec="seconds")
 
     tag = now_dt.strftime("%Y%m%d%H%M%S")
     batch_no = f"DEMO-SEED-{tag}"
     items = [
-        {"line_no": 1, "business_code": qh1 + "1010302001", "description": "500平方米", "observed_at": d3},
-        {"line_no": 2, "business_code": qh2 + "1000302001", "description": "320平方米", "observed_at": d3},
-        {"line_no": 3, "business_code": qh1 + "1010101003", "description": "7.4级", "observed_at": d2},
-        {"line_no": 4, "business_code": gs1 + "1000101003", "description": "6.2M", "observed_at": d2},
-        {"line_no": 5, "business_code": sc1 + "1010101003", "description": "5.6级", "observed_at": d2},
-        {"line_no": 6, "business_code": qh1 + "1010203001", "description": "12人", "observed_at": d1},
-        {"line_no": 7, "business_code": qh1 + "1010203002", "description": "严重", "observed_at": d1},
-        {"line_no": 8, "business_code": gs1 + "2010203002", "description": "中等", "observed_at": d1},
-        {"line_no": 9, "business_code": qh1 + "2010401001", "description": "6座", "observed_at": d1},
-        {"line_no": 10, "business_code": sc1 + "2020502003", "description": "严重", "observed_at": d1},
-        {"line_no": 11, "business_code": bj1 + "1800304001", "description": "85平方米", "observed_at": d1},
-        {"line_no": 12, "business_code": qh1 + "1010303001", "description": "99平方米", "observed_at": d45},
-        {"line_no": 13, "business_code": qh1 + "1010201001", "description": "500平方米", "observed_at": d1},
-        {"line_no": 14, "business_code": qh1 + "101030200", "description": "300平方米"},
+        # 6–4 天前：多省震情（震级/烈度/震源深度 -> MAX_AVG）与早期房屋/次生灾情
+        {"line_no": 1, "business_code": qh1 + "1010302001", "description": "500平方米", "observed_at": d6},
+        {"line_no": 2, "business_code": qh2 + "1000302001", "description": "320平方米", "observed_at": d6},
+        {"line_no": 3, "business_code": qh1 + "1010101003", "description": "7.4级", "observed_at": d5},
+        {"line_no": 4, "business_code": gs1 + "1000101003", "description": "6.2M", "observed_at": d5},
+        {"line_no": 5, "business_code": sc1 + "1010101003", "description": "6.8级", "observed_at": d5},
+        {"line_no": 6, "business_code": yn1 + "1200101003", "description": "6.4级", "observed_at": d4},
+        {"line_no": 7, "business_code": xj1 + "1000101003", "description": "7.1M", "observed_at": d4},
+        {"line_no": 8, "business_code": xz1 + "1010101004", "description": "10千米", "observed_at": d4},
+        {"line_no": 9, "business_code": sc1 + "1200101004", "description": "16公里", "observed_at": d4},
+        {"line_no": 10, "business_code": qh1 + "1010101005", "description": "9度", "observed_at": d4},
+        {"line_no": 11, "business_code": gs1 + "1000101005", "description": "8度", "observed_at": d4},
+        # 3–2 天前：人员伤亡、房屋破坏、生命线工程、次生灾害跨来源汇聚
+        {"line_no": 12, "business_code": qh1 + "1010203001", "description": "12人", "observed_at": d3},
+        {"line_no": 13, "business_code": sc1 + "1000202001", "description": "48人", "observed_at": d3},
+        {"line_no": 14, "business_code": gs1 + "1800202001", "description": "35人", "observed_at": d3},
+        {"line_no": 15, "business_code": yn1 + "1010301001", "description": "1200平方米", "observed_at": d3},
+        {"line_no": 16, "business_code": xj1 + "1000303002", "description": "860平方米", "observed_at": d3},
+        {"line_no": 17, "business_code": qh1 + "1010203002", "description": "严重", "observed_at": d2},
+        {"line_no": 18, "business_code": gs1 + "2010203002", "description": "中等", "observed_at": d2},
+        {"line_no": 19, "business_code": yn1 + "2020301003", "description": "轻微", "observed_at": d2},
+        {"line_no": 20, "business_code": xz1 + "1010301003", "description": "特别严重", "observed_at": d2},
+        {"line_no": 21, "business_code": qh1 + "2010401001", "description": "6座", "observed_at": d2},
+        {"line_no": 22, "business_code": sc1 + "2030405001", "description": "14台", "observed_at": d2},
+        {"line_no": 23, "business_code": he1 + "1800406001", "description": "9处", "observed_at": d2},
+        # 1 天前与今天（24h 窗口内）：确保「24 小时」「7 天」「实时窗口」均有丰富实测数据
+        {"line_no": 24, "business_code": sc1 + "2020502003", "description": "严重", "observed_at": d1},
+        {"line_no": 25, "business_code": gs1 + "1200501001", "description": "185万元", "observed_at": d1},
+        {"line_no": 26, "business_code": yn1 + "1800503001", "description": "240万元", "observed_at": d1},
+        {"line_no": 27, "business_code": bj1 + "1800304001", "description": "85平方米", "observed_at": h6},
+        {"line_no": 28, "business_code": sn1 + "2000303001", "description": "430平方米", "observed_at": h6},
+        {"line_no": 29, "business_code": he1 + "1010101003", "description": "5.1级", "observed_at": h2},
+        {"line_no": 30, "business_code": xz1 + "1000101003", "description": "6.8级", "observed_at": h2},
+        {"line_no": 31, "business_code": xz1 + "1010202001", "description": "27人", "observed_at": h2},
+        {"line_no": 32, "business_code": xj1 + "2030405001", "description": "11座", "observed_at": h1},
+        {"line_no": 33, "business_code": sn1 + "2020502003", "description": "中等", "observed_at": h1},
+        {"line_no": 34, "business_code": bj1 + "2000401001", "description": "3条", "observed_at": h1},
+        # 超时效归档样例（45 天前）+ 软错误待校核（单位错配）+ 硬错误隔离（35 位截断）
+        {"line_no": 35, "business_code": qh1 + "1010303001", "description": "99平方米", "observed_at": d45},
+        {"line_no": 36, "business_code": qh1 + "1010201001", "description": "500平方米", "observed_at": h2},
+        {"line_no": 37, "business_code": sc1 + "101030200", "description": "300平方米"},
     ]
     st, _ = api_call(args.base, "/ingest/requests", "POST", {"request_no": batch_no, "items": items}, provider)
     assert st in (200, 202, 207), f"批次提交失败: {st}"
@@ -200,17 +247,21 @@ def main():
     st, arc = api_call(args.base, "/archive/run", "POST", {}, admin)
     print(f"[2/7] 超窗归档扫描完成：归档 {arc['data']['archived_count']} 条（可用于测试归档筛选与恢复）")
 
-    # Upload 3 geotagged PNG images + 1 real playable WAV audio
-    upload_media(args.base, admin, qh1 + "1011302001", "png", "image/png",
-                 make_png((13, 110, 97)), 98.21, 34.62, "青海玛多教学样例坐标")
-    upload_media(args.base, admin, sc1 + "1001502001", "png", "image/png",
-                 make_png((37, 99, 166)), 103.59, 31.48, "四川汶川教学样例坐标")
-    upload_media(args.base, admin, gs1 + "2011301001", "png", "image/png",
-                 make_png((217, 119, 6)), 102.75, 35.70, "甘肃积石山教学样例坐标")
+    # Upload 6 geotagged PNG images across 6 provinces + 1 real playable WAV audio
+    media_specs = [
+        (qh1 + "1011302001", (13, 110, 97), 98.21, 34.62, "青海玛多现场航拍样例坐标"),
+        (sc1 + "1001502001", (37, 99, 166), 102.08, 29.59, "四川泸定滑坡点教学样例坐标"),
+        (gs1 + "2011301001", (217, 119, 6), 102.79, 35.70, "甘肃积石山民房勘察坐标"),
+        (yn1 + "1201301001", (181, 69, 47), 99.87, 25.67, "云南漾濞农房核查坐标"),
+        (xj1 + "1001405001", (31, 95, 133), 78.63, 41.26, "新疆乌什变电站巡检坐标"),
+        (xz1 + "1011302001", (107, 92, 165), 87.45, 28.50, "西藏定日震区现场坐标"),
+    ]
+    for code, rgb, lon, lat, coord_src in media_specs:
+        upload_media(args.base, admin, code, "png", "image/png", make_png(rgb), lon, lat, coord_src)
     st, wav_res = upload_media(args.base, admin, qh1 + "1012203002", "wav", "audio/wav",
                                make_wav_chime(), 98.24, 34.60, "青海玛多现场语音样例坐标")
     assert st == 201, f"WAV 上传失败: {wav_res}"
-    print(f"[3/7] 多媒体接入完成：3 张带坐标 PNG 图片 + 1 段可播放 2 秒 WAV 音频（记录 #{wav_res['data']['record_id']}）")
+    print(f"[3/7] 多媒体接入完成：6 张跨省带坐标 PNG 图片 + 1 段可播放 2 秒 WAV 音频（记录 #{wav_res['data']['record_id']}）")
 
     # Create a v2 correction on Qinghai Maduo brick-wood area record
     _, recs = api_call(args.base, "/records?mode=all&disaster_type_code=302&carrier_code=0&region_prefix=632626200206", headers=admin)
@@ -224,16 +275,20 @@ def main():
     else:
         print("[4/7] 版本纠错记录已存在，跳过重复纠错")
 
-    # Create demo ANALYST & REQUESTER accounts + generate 1 real ACCESS_DENIED audit log
-    for user, role in [("demo-analyst", "ANALYST"), ("demo-requester", "REQUESTER")]:
+    # Create demo MANAGER, ANALYST & REQUESTER accounts + generate 1 real ACCESS_DENIED audit log
+    for user, role, prefix in [
+        ("demo-manager", "MANAGER", "632626"),
+        ("demo-analyst", "ANALYST", "632626"),
+        ("demo-requester", "REQUESTER", "632626"),
+    ]:
         st, _ = api_call(args.base, f"/accounts/{user}", "PUT", {
-            "role": role, "region_prefix": "632626", "enabled": True, "password": args.demo_password
+            "role": role, "region_prefix": prefix, "enabled": True, "password": args.demo_password
         }, admin)
         assert st == 200
     _, alogin = api_call(args.base, "/auth/login", "POST", {"username": "demo-analyst", "password": args.demo_password})
     analyst = {"Authorization": "Bearer " + alogin["data"]["token"]}
     api_call(args.base, "/audit/events", headers=analyst)  # Deliberate 403 -> audited as ACCESS_DENIED
-    print("[5/7] 角色账户就绪：demo-analyst（只读青海）/ demo-requester（青海输出），并已写入 1 条 ACCESS_DENIED 越权审计")
+    print("[5/7] 角色账户就绪：demo-manager / demo-analyst / demo-requester（青海范围），并已写入 1 条 ACCESS_DENIED 越权审计")
 
     # Create output snapshot for both admin and demo-requester (includes PNG & WAV media_ref)
     out_no = f"OUT-DEMO-{tag}"

@@ -7,7 +7,7 @@ let providerKeyMemory = "";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
-import { api, apiForm, apiJson, catalog, formatBytes, formatTime, newBatchId } from "@/api";
+import { api, apiForm, apiJson, catalog, formatBytes, formatTime, newBatchId, toCsv } from "@/api";
 import { hasRole } from "@/session";
 import { notifyDataChanged, openRecord, ui } from "@/ui";
 import PageHeader from "@/components/PageHeader.vue";
@@ -31,7 +31,7 @@ const MIXED_SAMPLE = [
 
 const route = useRoute();
 const isAdmin = computed(() => hasRole("ADMIN"));
-const tabNames = computed(() => (isAdmin.value ? ["excel", "media", "api", "database"] : ["excel", "media", "api"]));
+const tabNames = computed(() => (isAdmin.value ? ["excel", "text", "media", "api", "database"] : ["excel", "text", "media", "api"]));
 const activeTab = ref("excel");
 
 let alive = true;
@@ -90,6 +90,75 @@ async function submitExcel() {
     excel.result = { type: "error", text: err.message, items: [] };
   } finally {
     excel.busy = false;
+    if (accepted) notifyDataChanged();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 文本录入（管理端/录入员免密钥直接表单提交，复用表格导入校验与审计管线）
+// ---------------------------------------------------------------------------
+const textEntry = reactive({
+  requestNo: newBatchId("TXT"),
+  rows: [{ business_code: "", description: "", observed_at: "" }],
+  busy: false,
+  result: null,
+});
+
+function addTextRow() {
+  textEntry.rows.push({ business_code: "", description: "", observed_at: "" });
+}
+
+function removeTextRow(index) {
+  if (textEntry.rows.length <= 1) {
+    textEntry.rows[0] = { business_code: "", description: "", observed_at: "" };
+    return;
+  }
+  textEntry.rows.splice(index, 1);
+}
+
+function loadTextSample() {
+  textEntry.requestNo = newBatchId("TXT");
+  textEntry.rows = [
+    { business_code: "632626200206202105220204001010302001", description: "520平方米", observed_at: "" },
+    { business_code: "632626200206202105220204001010203002", description: "严重", observed_at: "" },
+    { business_code: "632626200206202105220204001010203001", description: "500平方米", observed_at: "" },
+  ];
+  textEntry.result = null;
+}
+
+async function submitTextEntry() {
+  const no = textEntry.requestNo.trim();
+  if (!no) return ElMessage.warning("请填写批次编号");
+  const validRows = textEntry.rows
+    .map(r => ({
+      business_code: r.business_code.trim(),
+      description: r.description.trim(),
+      observed_at: (r.observed_at || "").trim(),
+    }))
+    .filter(r => r.business_code || r.description);
+  if (!validRows.length) return ElMessage.warning("请至少填写一条业务编码与指标值");
+
+  textEntry.busy = true;
+  textEntry.result = null;
+  let accepted = false;
+  try {
+    const csvRows = [
+      ["business_code", "description", "observed_at"],
+      ...validRows.map(r => [r.business_code, r.description, r.observed_at]),
+    ];
+    const file = new File([toCsv(csvRows)], `${no}.csv`, { type: "text/csv;charset=utf-8" });
+    const body = new FormData();
+    body.set("request_no", no);
+    body.set("file", file);
+    const first = await apiForm("/ingest/requests/excel", body);
+    accepted = true;
+    const res = await waitForBatch(no, first);
+    textEntry.result = { ...summarize(no, res), items: res.items || [] };
+    textEntry.requestNo = newBatchId("TXT");
+  } catch (err) {
+    textEntry.result = { type: "error", text: err.message, items: [] };
+  } finally {
+    textEntry.busy = false;
     if (accepted) notifyDataChanged();
   }
 }
@@ -178,7 +247,10 @@ async function submitMedia() {
     media.states[row.uid] = { kind: "uploading" };
     try {
       const body = new FormData();
-      body.set("file", row.raw);
+      const dot = row.name.lastIndexOf(".");
+      const ext = dot > 0 ? row.name.slice(dot + 1) : "";
+      const uploadName = row.name.startsWith(row.code + ".") || !ext ? row.name : `${row.code}.${ext}`;
+      body.set("file", row.raw, uploadName);
       body.set("metadata", JSON.stringify({ business_code: row.code, ...coords }));
       const res = await apiForm("/media", body);
       if (res.result === "待校核") review++;
@@ -232,6 +304,7 @@ async function submitApi() {
     accepted = true;
     const res = await waitForBatch(no, first, options);
     openApi.result = { ...summarize(no, res), items: res.items || [] };
+    openApi.requestNo = newBatchId("API");
   } catch (err) {
     openApi.result = { type: "error", text: err.message, items: [] };
   } finally {
@@ -362,21 +435,33 @@ function batchRowClass({ row }) {
 }
 
 // ---------------------------------------------------------------------------
-// 编码助手跳转预填：?tab=api&code=<36位>&desc=<描述>
+// 编码助手跳转预填：?tab=text|media|api&code=<36位>&desc=<描述>
 // ---------------------------------------------------------------------------
 function applyQuery() {
   if (route.name !== "ingest") return;
   const { tab, code, desc } = route.query;
   if (typeof tab === "string" && tabNames.value.includes(tab)) activeTab.value = tab;
   if (typeof code === "string" && code) {
-    activeTab.value = "api";
-    openApi.requestNo = newBatchId("API");
-    openApi.itemsText = JSON.stringify(
-      [{ line_no: 1, business_code: code, description: typeof desc === "string" ? desc : "" }],
-      null,
-      2,
-    );
-    openApi.result = null;
+    if (tab === "media") {
+      activeTab.value = "media";
+      media.code = code;
+      return;
+    }
+    if (tab === "api") {
+      activeTab.value = "api";
+      openApi.requestNo = newBatchId("API");
+      openApi.itemsText = JSON.stringify(
+        [{ line_no: 1, business_code: code, description: typeof desc === "string" ? desc : "" }],
+        null,
+        2,
+      );
+      openApi.result = null;
+      return;
+    }
+    activeTab.value = "text";
+    textEntry.requestNo = newBatchId("TXT");
+    textEntry.rows = [{ business_code: code, description: typeof desc === "string" ? desc : "", observed_at: "" }];
+    textEntry.result = null;
   }
 }
 
@@ -420,6 +505,42 @@ onMounted(loadBoard);
         <template v-if="excel.result">
           <el-alert :title="excel.result.text" :type="excel.result.type" :closable="false" class="result" />
           <ItemTable v-if="excel.result.items.length" :items="excel.result.items" class="result-table" />
+        </template>
+      </el-tab-pane>
+
+      <el-tab-pane label="文本录入" name="text">
+        <el-form label-position="top" class="form-grid" @submit.prevent="submitTextEntry">
+          <el-form-item label="批次编号" class="wide">
+            <el-input v-model="textEntry.requestNo" maxlength="64" class="mono-input">
+              <template #append>
+                <el-button @click="textEntry.requestNo = newBatchId('TXT')">换号</el-button>
+              </template>
+            </el-input>
+          </el-form-item>
+          <div class="full text-rows">
+            <div v-for="(row, idx) in textEntry.rows" :key="idx" class="text-row">
+              <el-input v-model="row.business_code" maxlength="48" placeholder="36 位业务编码" class="mono-input text-code" />
+              <el-input v-model="row.description" maxlength="80" placeholder="指标值与单位（如 500平方米 / 6.2级 / 严重）" class="text-desc" />
+              <el-date-picker
+                v-model="row.observed_at"
+                type="datetime"
+                value-format="YYYY-MM-DDTHH:mm:ss+08:00"
+                format="YYYY-MM-DD HH:mm"
+                placeholder="观测时间（可选）"
+                class="text-time"
+              />
+              <el-button link type="danger" :disabled="textEntry.busy" @click="removeTextRow(idx)">移除</el-button>
+            </div>
+          </div>
+          <div class="form-actions full">
+            <el-button type="primary" native-type="submit" :loading="textEntry.busy">提交并校验</el-button>
+            <el-button :disabled="textEntry.busy" @click="addTextRow">添加一行</el-button>
+            <el-button :disabled="textEntry.busy" @click="loadTextSample">载入样例</el-button>
+          </div>
+        </el-form>
+        <template v-if="textEntry.result">
+          <el-alert :title="textEntry.result.text" :type="textEntry.result.type" :closable="false" class="result" />
+          <ItemTable v-if="textEntry.result.items.length" :items="textEntry.result.items" class="result-table" />
         </template>
       </el-tab-pane>
 
@@ -692,10 +813,27 @@ onMounted(loadBoard);
   font-size: 12px;
 }
 
+.text-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.text-row {
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) minmax(180px, 1.2fr) 190px auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.text-row :deep(.el-date-editor.el-input) { width: 100%; }
+
 a.el-button { text-decoration: none; }
 
 @media (max-width: 1100px) {
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .form-grid .wide { grid-column: auto; }
+  .text-row { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

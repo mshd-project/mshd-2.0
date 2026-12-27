@@ -24,7 +24,8 @@ async function search(q) {
   const current = ++seq;
   loading.value = true;
   try {
-    const items = await api("/regions/search?limit=30&q=" + encodeURIComponent(q || ""));
+    const levelParam = props.levels.length === 1 ? "&level=" + encodeURIComponent(props.levels[0]) : "";
+    const items = await api("/regions/search?limit=30&q=" + encodeURIComponent(q || "") + levelParam);
     if (current !== seq) return;
     options.value = props.levels.length ? items.filter(i => props.levels.includes(i.level)) : items;
   } catch {

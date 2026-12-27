@@ -1,6 +1,6 @@
 # app/ — MSHD 2.0 核心应用子系统
 
-本目录为 MSHD 2.0 可执行后端服务与同源前端页面（Spring Boot 3.2.12 / Java 17 / 嵌入式 H2）。
+本目录为 MSHD 2.0 可执行后端服务与同源前端构建产物（Spring Boot 3.2.12 / Java 17 / MySQL 8.0 + Flyway + Actuator）。前端源码位于根目录 [`web/`](../web/)（Vue 3 + Element Plus + ECharts 6），执行 `npm run build` 后输出至 `app/src/main/resources/static/`。
 
 ## 源码职责地图
 
@@ -23,7 +23,8 @@
 | `AuditService.java` | M11 | 多条件分页审计检索、越权拒绝自动留痕与脱敏审计 CSV 导出 |
 | `BackupService.java` | M12 | 计划/手动分离目录全量备份、SHA-256 校验清单、受控恢复、差异报告与 RPO/RTO 核验 |
 | `OperationsApi.java` | M02 / M05 / M07 / M10–M12 | 服务端总览聚合、解码 CSV/XLSX 导出、5 级地区级联/检索、动态字典与回退、编解码检验、审计检索与备份恢复接口 |
-| `resources/static/*` | Web UI | 离线零依赖原生 ES 模块化多视图应急态势前端（`index.html`, `styles.css`, `js/api.js`, `js/charts.js`, `js/map-view.js`, `js/china-map-data.js`, `js/operations.js`, `js/app.js`, `sample.csv`） |
+| `resources/db/migration/V1__init.sql` | Flyway 迁移 | MySQL 8.0 初始化建表脚本（14 张业务与运维表及索引） |
+| `resources/static/*` | Web UI 构建产物 | 由根目录 `web/`（Vue 3 + Element Plus + ECharts 6）构建生成的零外链离线前端产物及 `sample.csv` |
 
 ## 配置来源与优先级
 
