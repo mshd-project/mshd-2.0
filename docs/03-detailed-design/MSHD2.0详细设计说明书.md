@@ -163,18 +163,18 @@ void modulesDependOnlyOnOtherModulesApi() {
 | 编号 | 方法与路径 | 调用方 | 所需权限 | 模块 |
 | --- | --- | --- | --- | --- |
 | API-01 | POST /auth/login | 人员 | 无 | M09 |
-| API-02 | POST /ingest/requests | 数据提供系统 | ingest:submit | M01 |
-| API-03 | POST /ingest/requests/excel | 数据提供系统、灾情管理人员 | ingest:submit | M01 |
-| API-04 | GET /ingest/requests/{requestNo} | 数据提供系统、灾情管理人员 | ingest:read | M01 |
+| API-02 | POST /ingest/requests | 数据报送员 | ingest:submit | M01 |
+| API-03 | POST /ingest/requests/excel | 数据报送员、灾情管理人员 | ingest:submit | M01 |
+| API-04 | GET /ingest/requests/{requestNo} | 数据报送员、灾情管理人员 | ingest:read | M01 |
 | API-05 | GET /ingest/items | 灾情管理人员 | ingest:read | M01 |
 | API-06 | GET /records | 灾情管理人员、态势分析人员 | record:read | M05 |
 | API-07 | GET /records/{recordId} | 同上 | record:read | M05 |
 | API-08 | GET /records/{recordId}/versions | 同上 | record:read | M05 |
 | API-09 | GET /statistics | 态势分析人员 | stats:read | M07 |
-| API-10 | POST /outputs | 外部数据请求系统 | output:request | M08 |
-| API-11 | GET /outputs/{requestNo} | 外部数据请求系统、灾情管理人员 | output:request或output:read | M08 |
-| API-12 | GET /outputs/{requestNo}/batches/{batchNo} | 外部数据请求系统 | output:request | M08 |
-| API-13 | POST /outputs/{requestNo}/batches/{batchNo}/ack | 外部数据请求系统 | output:request | M08 |
+| API-10 | POST /outputs | 外部数据申请员 | output:request | M08 |
+| API-11 | GET /outputs/{requestNo} | 外部数据申请员、灾情管理人员 | output:request或output:read | M08 |
+| API-12 | GET /outputs/{requestNo}/batches/{batchNo} | 外部数据申请员 | output:request | M08 |
+| API-13 | POST /outputs/{requestNo}/batches/{batchNo}/ack | 外部数据申请员 | output:request | M08 |
 | API-14 | GET /dicts/{type} | 已登录人员 | dict:read | M10 |
 
 人员接口在请求头带`Authorization: Bearer <JWT>`，外部系统带`X-MSHD-Key: <访问密钥>`。外部系统只能查到自己提交的请求，查别人的请求返回403。
@@ -881,7 +881,7 @@ END
 
 表4-17 角色与权限
 
-| 权限编码 | 数据提供系统 | 灾情管理人员 | 态势分析人员 | 外部数据请求系统 | 系统管理员 |
+| 权限编码 | 数据报送员 | 灾情管理人员 | 态势分析人员 | 外部数据申请员 | 系统管理员 |
 | --- | --- | --- | --- | --- | --- |
 | ingest:submit | √ | √（Excel导入） | | | |
 | ingest:read | √（仅本方请求） | √ | | | |
@@ -1211,7 +1211,7 @@ void missingPeopleWithAreaUnit_isPendingReview() {
 
 AI生成内容中也有可取之处：M01把输入通道分为接口、Excel、数据库三种并分别转换，与本设计的接入适配器一致；M02校验真实日期时间、M09同时校验角色和数据范围，方向都正确。问题集中在跨模块的约定上，例如编码的分段位置、时效时间的定义、数据归哪个模块写，这正是课件所说AI缺少上下文的地方。
 
-平台根据详细设计描述生成的时序图（M02至M05、M07、M08、M10）基本按描述中的类和方法展开，但也有依赖关系错误。例如M02的时序图让外部的“数据提供系统”直接调用`CodecApi`，而`CodecApi`是模块内部接口，只由M01的`ItemProcessor`调用。本说明书第4章的顺序图按实际调用关系重画，平台生成的图保存在平台原件目录。
+平台根据详细设计描述生成的时序图（M02至M05、M07、M08、M10）基本按描述中的类和方法展开，但也有依赖关系错误。例如M02的时序图让外部的“数据报送员”直接调用`CodecApi`，而`CodecApi`是模块内部接口，只由M01的`ItemProcessor`调用。本说明书第4章的顺序图按实际调用关系重画，平台生成的图保存在平台原件目录。
 
 11月12日补生成了两张图。M09的时序图覆盖人员登录、JWT校验和外部系统访问密钥三条路径，与4.8节一致，可作参考。总时序图把12个模块串在一张图里，但有三处与本设计不符：M01自己生成批次号和请求编号，本设计由提供方给出请求编号（见表8-2）；第1迭代的接入流程调用了M06核对媒体，而M06推迟到迭代2；时效时间由M03调用M04登记，本设计由M01算好交给M03，避免M03与M04互相依赖（见表2-3）。
 

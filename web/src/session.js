@@ -32,5 +32,5 @@ export const ROLE_LABELS = {
   ADMIN: "系统管理员",
   MANAGER: "灾情管理人员",
   ANALYST: "态势分析人员",
-  REQUESTER: "外部请求系统",
+  REQUESTER: "外部数据申请员",
 };
