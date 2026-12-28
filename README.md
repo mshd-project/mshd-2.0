@@ -33,7 +33,7 @@ MSHD 2.0 是国家震情应急管理系统的子系统，核心目标是：**面
 | **第 1 迭代** | API / Excel / CSV 文字灾情接入、36 位一体化编码校验与解码、批次结果与请求幂等、实时时间窗口查询、管理员登录 | 已实现并通过自动化验收 |
 | **第 2 迭代** | 只读数据库游标导入、图片/音视频/文本媒体上传与受控查看、异常队列补正与乐观锁版本纠错、定时/手动归档与恢复、经纬网坐标地图、分来源分类统计、外部输出快照与失败重试、角色与地区/事件范围权限、字典版本发布与时效窗口配置 | 已实现并通过自动化验收 |
 | **质量审评与第 3 迭代（v3.0.0）** | **M11 独立审计模块**（接入/媒体/401/403 越权自动留痕、多条件分页检索与脱敏 CSV 导出）、**M12 备份恢复模块**（计划/手动分离目录备份、SHA-256 清单、干跑核验、受控恢复与损坏中止差异报告及 RPO/RTO 核算）、`REQUESTER` 授权 `media_ref` 与 HTTP Range 206 分段流、服务端总览/地图全量聚合、受灾程度 `DISTRIBUTION` 统计与溯源下钻、58.9 万条行政区 5 级级联/分级检索、动态字典下发与版本回退、一体化 36 位编码助手、解码 CSV/XLSX 导出 | 已闭环并合并 |
-| **v4.0 架构与部署升级** | **MySQL 8.0 + Flyway (`V1__init.sql`) + Actuator 健康探针**（PR `#8`）、**Vue 3 + Element Plus + ECharts 6 独立前端工程 `web/`**（PR `#9`）、**Nginx 网关 → Spring Boot API → MySQL 8 三层 Docker Compose 编排 + GitHub Actions CI 3/3 门禁 + 校内 Linux 实机部署**（PR `#7`） | 已合并并实机上线验证（23 项 JUnit + A01–A08 + CI 3/3 全绿） |
+| **v4.0 架构与部署升级** | **MySQL 8.0 + Flyway (`V1__init.sql`) + Actuator 健康探针**（PR `#8`）、**Vue 3 + Element Plus + ECharts 6 独立前端工程 `web/`**（PR `#9`）、**Nginx 网关 → Spring Boot API → MySQL 8 三层 Docker Compose 编排 + GitHub Actions CI 3/3 门禁 + 校内 Linux 实机部署**（PR `#7`） | 已合并并实机上线验证（28 项 JUnit + A01–A08 + CI 3/3 全绿） |
 | **后续可演进项（非课程展示阻塞）** | 后端按领域分包重构与媒体落文件系统（Issue `#5` V3）、50 并发 / 10 万条持续 30 分钟生产级压测（`NFR-01` / `NFR-03`） | 保留标准架构演进路径，当前单机实测边界明确记录于测试报告 |
 
 > **技术栈演进说明**：早期迭代（v1–v3）采用嵌入式 H2 + 同源原生 JS 以快速验证全需求（见 [ADR-001](docs/adr/ADR-001-monolith-h2-and-native-web.md)）；v4.0 已演进为 **Spring Boot 3.2 + Spring JDBC + Flyway + MySQL 8.0 + Vue 3 / Element Plus / ECharts 6 + Docker Compose 三层容器编排**（见 [ADR-003](docs/adr/ADR-003-containerized-three-tier-deployment-and-ci-gates.md)）。
@@ -108,7 +108,7 @@ python3 scripts/check_deployment.py --base-url http://127.0.0.1:18080 --env-file
 
 ## 聚合验证与性能基线
 
-仓库提供统一的自动化验证入口，依次执行 **JUnit 5 单元/契约测试（23 项，连接独立 MySQL 测试库 `mshd_test`） → Maven 打包 → 第 1/2/3 迭代全量端到端验收（A01–A08）**（不污染正式业务库）：
+仓库提供统一的自动化验证入口，依次执行 **JUnit 5 单元/契约测试（28 项，连接独立 MySQL 测试库 `mshd_test`） → Maven 打包 → 第 1/2/3 迭代全量端到端验收（A01–A08）**（不污染正式业务库）：
 
 ```powershell
 python scripts/verify.py

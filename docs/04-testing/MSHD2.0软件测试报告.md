@@ -163,6 +163,7 @@
 | **DEF-12** | **升级浏览器验收捕获** | 版本升级后浏览器加载新版 HTML 却复用缓存的旧版 JS，且策略表单缺少显式动作校验误触 `PUT /policy` | 静态资源未配置 `Cache-Control: no-cache` 且引用无版本戳，表单路由使用默认写操作兜底 | `9fdca3f` | 留存旧缓存下普通刷新 7/7 复验通过 |
 | **DEF-13** | **v3.0 浏览器验收捕获** | `GET /api/v1/backups` 解析 H2 `TIMESTAMP WITH TIME ZONE` 字符串失败导致备份页列表报错 | `listBackups()` 对时间列使用了 `getString()` 而非 `getObject(..., OffsetDateTime.class)` | v3.0.0 | `IT3-02`、`A08` 与 Playwright 备份页核验通过 |
 | **DEF-14** | **v3.0 浏览器验收捕获** | 浏览器请求缺失 `/favicon.ico` 触发 `NoResourceFoundException` 被全局异常处理映射为 HTTP 500；备份接口回显宿主机绝对路径 | 全局处理器缺少 `NoResourceFoundException -> 404` 映射，备份目录未做相对路径脱敏 | v3.0.0 | Playwright 11 视图 0 控制台报错、0 HTTP 4xx/5xx |
+| **DEF-15** | **v4.0 线上演示捕获**（2026-12-28） | 「文本录入」提交后整批被拒，提示「表头需要业务编码，以及描述或指标值」；系统导出的 CSV 再导入时表头同样无法识别 | 前端 `toCsv()` 生成 BOM + 带引号表头，`SpreadsheetImport` 在解析后才去 BOM，首列引号未被剥离 | `fix(ingest)` 提交（2026-12-28） | `SpreadsheetImportTest` 覆盖有无 BOM 与引号的 4 种组合及 2 类非法表头 |
 
 ---
 
