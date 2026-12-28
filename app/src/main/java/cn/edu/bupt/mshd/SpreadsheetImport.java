@@ -3,6 +3,7 @@ package cn.edu.bupt.mshd;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -48,9 +49,18 @@ class SpreadsheetImport {
     }
 
     private ArrayNode csv(MultipartFile file) throws IOException {
+        try (var reader = new BufferedReader(
+                new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8.newDecoder()))) {
+            // BOM 须在解析前跳过，否则首个带引号的表头会连引号一起被当作列名。
+            reader.mark(1);
+            if (reader.read() != '\uFEFF') reader.reset();
+            return csv(reader);
+        }
+    }
+
+    private ArrayNode csv(BufferedReader reader) throws IOException {
         var result = json.createArrayNode();
-        try (var reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8.newDecoder());
-             var parser = CSVFormat.DEFAULT.parse(reader)) {
+        try (var parser = CSVFormat.DEFAULT.parse(reader)) {
             var records = parser.iterator();
             if (!records.hasNext()) throw ApiProblem.invalid("表格缺少表头");
             var first = records.next();
